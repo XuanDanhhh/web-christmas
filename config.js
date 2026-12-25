@@ -15,7 +15,7 @@ window.GIFT_CONFIG = {
   // 2. NỘI DUNG LÁ THƯ (LINER NOTE)
   // 👉 Bạn hãy soạn nội dung lá thư của bạn vào giữa cặp dấu ` ` bên dưới nhé!
   //    (Có thể xuống dòng thoải mái. Nếu để trống "", web sẽ hiện gợi ý để bạn điền sau.)
-  linerNote: `Gửi tới vợ yêu của anhh, chúc em có một mùa giáng sinh thật vui vẻ và trọn vẹn. Hôm nay anh xin phép sến súa 1 tý hehehe, lại thăm 1 năm tụi mình lại được đón giáng sinh cùng với nhau, anh mong sẽ có thêm nhiều dịp nữa anh được ở bên cục zàng của anh. Anh yêu em nhiềuuuuu <3.`,
+  linerNote: `Gửi tới vợ yêu của anhh, chúc em có một mùa giáng sinh thật vui vẻ và trọn vẹn. Hôm nay anh xin phép sến súa 1 tý hehehe, lại thêm 1 năm tụi mình lại được đón giáng sinh cùng với nhau, anh mong sẽ có thêm nhiều dịp nữa anh được ở bên cục zàng của anh. Anh yêu em nhiềuuuuu <3.`,
 
   // Chữ ký cuối lá thư (hiển thị bên dưới nội dung thư)
   linerSignature: "xd",
