@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Songs for Công Chúa Disney — From xd</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- =========================================================
+       STAGE 1: INTRO ENVELOPE
+       ========================================================= -->
+  <section id="intro-stage" class="stage stage--intro active" aria-label="Envelope introduction">
+    <button id="envelope-btn" class="envelope-trigger" type="button" aria-label="Tap to open your gift">
+      <div class="envelope-art-wrap">
+        <img
+          src="assets/envelope.jpg"
+          alt="Vintage floral wax-sealed envelope"
+          class="envelope-img"
+          draggable="false"
+        />
+      </div>
+      <span id="tap-to-open" class="tap-to-open">Tap to open</span>
+    </button>
+  </section>
+
+  <!-- =========================================================
+       STAGE 2: BLOOMING FLOWER BURST TRANSITION (60fps Canvas)
+       ========================================================= -->
+  <div id="bloom-stage" class="bloom-stage" aria-hidden="true">
+    <canvas id="bloom-canvas" class="bloom-canvas"></canvas>
+  </div>
+
+  <!-- =========================================================
+       STAGE 3: MAIN MIXTAPE EXPERIENCE
+       ========================================================= -->
+  <main id="mixtape-stage" class="stage stage--main" aria-hidden="true">
+    <!-- Dreamy Vintage Room Backdrop -->
+    <div class="room-backdrop" aria-hidden="true">
+      <div class="room-backdrop__image"></div>
+      <div class="room-backdrop__vignette"></div>
+    </div>
+
+    <!-- Centered Parchment Mixtape Card -->
+    <article class="mixtape-card">
+      <header class="mixtape-header">
+        <p id="mixtape-eyebrow" class="eyebrow">FOR CÔNG CHÚA DISNEY · FROM XD</p>
+        <h1 id="mixtape-title" class="mixtape-title">Songs for you</h1>
+      </header>
+
+      <!-- Vintage Sage Floral Cassette -->
+      <div class="cassette-wrapper" id="cassette-wrapper">
+        <div class="cassette-frame">
+          <img
+            src="assets/cassette.jpg"
+            alt="Vintage sage green floral cassette tape"
+            class="cassette-img"
+            draggable="false"
+          />
+          <div id="cassette-label-text" class="cassette-label-text">Songs for you</div>
+          <!-- Spinning Reel Overlays aligned to the two cassette hubs -->
+          <div class="cassette-reel cassette-reel--left" aria-hidden="true">
+            <svg viewBox="0 0 60 60" class="reel-svg">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-dasharray="6 6" />
+              <circle cx="30" cy="30" r="14" fill="none" stroke="rgba(68,52,40,0.55)" stroke-width="2.5" stroke-dasharray="5 9.6" />
+            </svg>
+          </div>
+          <div class="cassette-reel cassette-reel--right" aria-hidden="true">
+            <svg viewBox="0 0 60 60" class="reel-svg">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-dasharray="6 6" />
+              <circle cx="30" cy="30" r="14" fill="none" stroke="rgba(68,52,40,0.55)" stroke-width="2.5" stroke-dasharray="5 9.6" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower Split Grid: Tracklist (left) + Liner Note (right) -->
+      <div class="mixtape-body">
+        <!-- Tracklist Column -->
+        <section class="tracklist-col" aria-label="Mixtape tracklist">
+          <ul id="tracklist" class="tracklist"></ul>
+          <div class="player-status">
+            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="status-text" class="status-text">Press play to begin</span>
+          </div>
+        </section>
+
+        <!-- Liner Note Column -->
+        <section class="liner-col" aria-label="Liner note">
+          <div class="liner-card">
+            <p class="liner-eyebrow">LINER NOTE</p>
+            <div id="liner-body" class="liner-body"></div>
+            <p id="liner-signature" class="liner-signature"></p>
+          </div>
+          <button id="finish-btn" class="finish-btn" type="button">
+            FINISH MIXTAPE
+          </button>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <!-- =========================================================
+       FLOATING LEFT DRAWER ("There's more here")
+       ========================================================= -->
+  <aside id="extras-drawer" class="extras-drawer" aria-label="Extra keepsakes" aria-hidden="true">
+      <div class="drawer-header">
+        <span class="drawer-header-label">♥ Keepsakes &amp; Photos</span>
+        <button id="drawer-close-btn" class="drawer-close-btn" type="button" aria-label="Close drawer">&times;</button>
+      </div>
+      <div class="drawer-scroll">
+        <!-- 1. Mini Letter Card -->
+        <div class="drawer-card drawer-card--letter">
+          <h2 id="mini-letter-title" class="drawer-title">A letter for you</h2>
+          <p id="mini-letter-quote" class="drawer-quote">A small soundtrack for a moment worth keeping.</p>
+          <p id="mini-letter-from" class="drawer-from">— From xd</p>
+        </div>
+
+        <!-- 2. Optional Voice Note Card -->
+        <div id="voice-note-card" class="drawer-card drawer-card--voice hidden">
+          <button id="voice-play-btn" class="voice-play-btn" type="button" aria-label="Play voice note">
+            <svg viewBox="0 0 24 24" class="icon-play"><path d="M8 5v14l11-7z"/></svg>
+            <svg viewBox="0 0 24 24" class="icon-pause"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <div class="voice-meta">
+            <span id="voice-title" class="voice-title">A note for you</span>
+            <span id="voice-subtitle" class="voice-subtitle">Tap to listen</span>
+          </div>
+          <div class="voice-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <span id="voice-duration" class="voice-duration">0:00</span>
+          <audio id="voice-audio" preload="metadata"></audio>
+        </div>
+
+        <!-- 3. Couple Photos Gallery Card (Our Memories) -->
+        <div class="drawer-card drawer-card--photos">
+          <div class="photos-header">
+            <div>
+              <h3 id="photos-title" class="drawer-section-title">Our memories</h3>
+              <p id="photos-subtitle" class="drawer-section-sub">Moments I keep close</p>
+            </div>
+            <span class="photos-heart" aria-hidden="true">♥</span>
+          </div>
+          <div id="couple-photos-grid" class="photos-grid"></div>
+        </div>
+
+        <!-- 4. Your Bouquet Card -->
+        <div class="drawer-card drawer-card--bouquet">
+          <div class="bouquet-header">
+            <h3 id="bouquet-title" class="bouquet-title">Your bouquet</h3>
+            <p id="bouquet-subtitle" class="bouquet-subtitle">FROM XD</p>
+          </div>
+          <div class="bouquet-img-wrap">
+            <img
+              src="assets/bouquet.jpg"
+              alt="Hand-tied romantic flower bouquet"
+              class="bouquet-img"
+              draggable="false"
+            />
+          </div>
+        </div>
+
+        <!-- 5. Now Playing Bar + Live YouTube Video Card -->
+        <div class="drawer-card drawer-card--video">
+          <div class="now-playing-bar">
+            <div class="np-info">
+              <span id="np-title" class="np-title">Always</span>
+              <span id="np-artist" class="np-artist">Daniel Caesar</span>
+            </div>
+            <div class="np-controls">
+              <button id="np-prev-btn" class="np-skip-btn" type="button" aria-label="Previous song">&#9198;</button>
+              <button id="np-toggle-btn" class="np-toggle-btn" type="button" aria-label="Play or pause current song">
+                <svg viewBox="0 0 24 24" class="icon-play"><path d="M8 5v14l11-7z"/></svg>
+                <svg viewBox="0 0 24 24" class="icon-pause"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+              </button>
+              <button id="np-next-btn" class="np-skip-btn" type="button" aria-label="Next song">&#9197;</button>
+            </div>
+          </div>
+          <div class="yt-embed-shell">
+            <div id="yt-player"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Left Floating Pill Trigger ("There's more here") -->
+    <div class="drawer-dock">
+      <button id="drawer-toggle-btn" class="drawer-toggle-btn" type="button" aria-expanded="false" aria-controls="extras-drawer">
+        <span class="drawer-heart-circle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+        <span id="drawer-pill-text" class="drawer-pill-label">There's more here</span>
+      </button>
+    </div>
+
+  <!-- =========================================================
+       POLAROID PHOTO LIGHTBOX MODAL
+       ========================================================= -->
+  <div id="lightbox" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close photo">&times;</button>
+      <div class="lightbox-frame">
+        <img id="lightbox-img" src="" alt="" />
+        <div id="lightbox-placeholder" class="lightbox-placeholder hidden">
+          <span>♥</span>
+          <p>Drop your photo into <code>assets/photos/</code></p>
+        </div>
+      </div>
+      <div class="lightbox-footer">
+        <div>
+          <p id="lightbox-caption" class="lightbox-caption"></p>
+          <p id="lightbox-date" class="lightbox-date"></p>
+        </div>
+        <div class="lightbox-nav">
+          <button id="lightbox-prev" type="button" aria-label="Previous photo">&#8592;</button>
+          <button id="lightbox-next" type="button" aria-label="Next photo">&#8594;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FINISH MIXTAPE CLOSING MODAL
+       ========================================================= -->
+  <div id="closing-modal" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="closing-card">
+      <p id="closing-eyebrow" class="eyebrow">SIDE B COMPLETE</p>
+      <h2 id="closing-title" class="closing-title">Thank you for listening</h2>
+      <p id="closing-message" class="closing-message"></p>
+      <div class="closing-actions">
+        <button id="replay-bloom-btn" class="btn-secondary" type="button">Replay bloom</button>
+        <button id="keep-listening-btn" class="btn-primary" type="button">Keep listening</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
