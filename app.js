@@ -350,24 +350,28 @@
     const vh = document.documentElement.clientHeight || window.innerHeight;
     const minDim = Math.min(vw, vh);
 
-    // 48 petal-exact individual flower heads arranged in a golden-angle spiral
-    // from tight sculptural bouquet at center (00:02.0) -> full lush floral wall (00:04.3)
-    const totalFlowers = 48;
+    // 96 petal-exact individual flower heads arranged in a dense golden-angle spiral
+    // from tight sculptural bouquet at center -> 100% overflowing lush floral canopy!
+    const totalFlowers = 96;
+    const heroCount = 18;
+    const mainCount = totalFlowers - heroCount;
     const goldenAngle = 2.399963229728653;
-    const spreadX = vw * 0.54;
-    const spreadY = vh * 0.54;
+    const spreadX = vw * 0.60;
+    const spreadY = vh * 0.60;
 
     const frag = document.createDocumentFragment();
 
     for (let i = 0; i < totalFlowers; i++) {
-      const frac = i / (totalFlowers - 1);
-      // Last 8 flowers are foreground hero blooms swelling gently near center-mid
-      const isHero = i >= totalFlowers - 8;
-      const rFrac = isHero
-        ? 0.08 + ((i - (totalFlowers - 8)) / 8) * 0.34
-        : Math.pow(frac, 0.78);
+      const isHero = i >= mainCount;
+      const frac = isHero
+        ? (i - mainCount) / Math.max(1, heroCount - 1)
+        : i / Math.max(1, mainCount - 1);
 
-      const angle = i * goldenAngle + (i % 3 - 1) * 0.14;
+      const rFrac = isHero
+        ? 0.06 + Math.pow(frac, 0.85) * 0.48
+        : Math.pow(frac, 0.72);
+
+      const angle = i * goldenAngle + ((i % 5) - 2) * 0.11;
       const tx = Math.round(Math.cos(angle) * spreadX * rFrac);
       const ty = Math.round(Math.sin(angle) * spreadY * rFrac);
       const sx = Math.round(Math.cos(angle) * minDim * 0.03);
@@ -375,14 +379,14 @@
 
       const flowerIdx = (i % 9) + 1;
       const sizeScale = isHero
-        ? 0.36 + (i % 3) * 0.04
-        : 0.28 + (1 - frac * 0.12) * 0.14 + (i % 3) * 0.03;
-      const sizePx = Math.round(Math.min(350, Math.max(155, minDim * sizeScale)));
+        ? 0.40 + (i % 3) * 0.05
+        : 0.34 + (1 - frac * 0.10) * 0.14 + (i % 3) * 0.04;
+      const sizePx = Math.round(Math.min(430, Math.max(195, minDim * sizeScale)));
 
       const delay = isHero
-        ? 1.15 + (i - (totalFlowers - 8)) * 0.09
-        : Math.pow(frac, 0.92) * 1.48;
-      const dur = isHero ? 1.85 : 1.55 + (i % 4) * 0.1;
+        ? 1.05 + frac * 0.95
+        : Math.pow(frac, 0.9) * 1.55;
+      const dur = isHero ? 1.85 : 1.55 + (i % 4) * 0.09;
 
       const r0 = ((i * 37) % 40) - 20;
       const r1 = r0 + (i % 2 === 0 ? 12 : -12);
