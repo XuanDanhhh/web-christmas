@@ -97,29 +97,149 @@ body.is-blooming {
   transform: scale(0.985);
 }
 
-.envelope-art-wrap {
-  width: min(295px, 68vw, 48dvh);
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  will-change: transform, opacity;
+/* Crisp 3D Opening Real-Watercolor Envelope (ZERO filter on 3D wrapper = 100% razor-sharp!) */
+.envelope-3d-wrap {
+  width: min(260px, 68vw, 40dvh);
+  aspect-ratio: 710 / 518;
+  perspective: 950px;
+  will-change: transform;
   animation: gentleFloat 4.2s ease-in-out infinite;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
 }
 
-.envelope-trigger.opening .envelope-art-wrap {
+.envelope-trigger.opening .envelope-3d-wrap {
   animation: none;
-  transform: scale3d(1.08, 1.08, 1);
-  opacity: 0;
 }
 
-.envelope-img {
+.env-shell {
+  position: relative;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  mix-blend-mode: multiply;
+  transform-style: preserve-3d;
+  box-shadow: 0 18px 34px rgba(96, 74, 52, 0.16);
+  border-radius: 3px;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.envelope-trigger.opening .env-shell {
+  transform: translate3d(0, 10px, 0) scale(1.03);
+}
+
+.envelope-trigger.dissolving .env-shell {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.95);
+}
+
+.env-back {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #dfd2bc 0%, #eae0cc 100%);
+  border-radius: 3px;
+  z-index: 1;
+}
+
+/* Peeking vintage cream card sliding up from inside the envelope */
+.env-letter-peek {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 10%;
+  bottom: 10%;
+  background: linear-gradient(180deg, #fdfaf0 0%, #f5eedb 100%);
+  border: 1px solid rgba(150, 128, 98, 0.24);
+  border-radius: 2px;
+  box-shadow: 0 4px 12px rgba(90, 70, 48, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 12px 14px;
+  z-index: 2;
+  will-change: transform;
+  transform: translate3d(0, 4px, 0);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+
+.envelope-trigger.opening .env-letter-peek {
+  transform: translate3d(0, -34%, 0);
+}
+
+.env-letter-lines {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.env-letter-lines span {
+  display: block;
+  height: 1.5px;
+  background: rgba(145, 126, 102, 0.28);
+  border-radius: 2px;
+}
+
+.env-letter-lines span:nth-child(1) { width: 62%; }
+.env-letter-lines span:nth-child(2) { width: 86%; }
+.env-letter-lines span:nth-child(3) { width: 48%; }
+
+.env-letter-sprig {
+  width: 44px;
+  height: 44px;
+}
+
+/* Crisp front pocket PNG */
+.env-pocket-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 3;
+  pointer-events: none;
   user-select: none;
+}
+
+/* Crisp 3D top flap PNG hinged cleanly at top edge */
+.env-flap-hinge {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s linear 0.24s;
+}
+
+.envelope-trigger.opening .env-flap-hinge {
+  transform: rotateX(176deg);
+  z-index: 1;
+}
+
+.env-flap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.env-flap-img--front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  backface-visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.env-flap-back {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #e1d4bc 0%, #ede3cf 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 65%);
+  transform: rotateX(180deg);
+  backface-visibility: hidden;
 }
 
 .tap-to-open {
@@ -150,7 +270,7 @@ body.is-blooming {
 }
 
 /* =====================================================================
-   STAGE 2: BLOOMING FLOWER BURST TRANSITION (GPU-accelerated Canvas)
+   STAGE 2: 100% GPU VOLUMETRIC FLOWER BLOOM TRANSITION (60-120fps)
    ===================================================================== */
 .bloom-stage {
   position: fixed;
@@ -163,25 +283,95 @@ body.is-blooming {
   visibility: hidden;
   overflow: hidden;
   contain: strict;
-  will-change: opacity;
-  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bloom-stage.blooming {
   visibility: visible;
   opacity: 1;
+  transform: scale3d(1, 1, 1);
 }
 
 .bloom-stage.dissolving {
   opacity: 0;
+  transform: scale3d(1.06, 1.06, 1);
 }
 
-.bloom-canvas {
+.bloom-canopy {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale3d(0.68, 0.68, 1);
+  will-change: transform, opacity;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bloom-stage.blooming .bloom-canopy {
+  animation: canopyBloomIn 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.95s forwards;
+}
+
+@keyframes canopyBloomIn {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.68, 0.68, 1);
+  }
+  45% {
+    opacity: 0.96;
+    transform: scale3d(1.0, 1.0, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale3d(1.06, 1.06, 1);
+  }
+}
+
+.bloom-clusters {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+  overflow: hidden;
+}
+
+.bloom-node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--b-size, 300px);
+  height: var(--b-size, 300px);
+  margin-left: calc(var(--b-size, 300px) / -2);
+  margin-top: calc(var(--b-size, 300px) / -2);
+  object-fit: contain;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+  user-select: none;
+  transform: translate3d(0, 0, 0) scale3d(0.08, 0.08, 1) rotate(var(--b-r0, 0deg));
+}
+
+.bloom-stage.blooming .bloom-node {
+  animation: flowerErupt var(--b-dur, 1.4s) cubic-bezier(0.16, 1, 0.3, 1) var(--b-delay, 0s) forwards;
+}
+
+@keyframes flowerErupt {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale3d(0.08, 0.08, 1) rotate(var(--b-r0, 0deg));
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(var(--b-tx, 0px), var(--b-ty, 0px), 0) scale3d(1.04, 1.04, 1) rotate(var(--b-r1, 8deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(var(--b-tx, 0px), var(--b-ty, 0px), 0) scale3d(1.12, 1.12, 1) rotate(var(--b-r2, 14deg));
+  }
 }
 
 /* =====================================================================

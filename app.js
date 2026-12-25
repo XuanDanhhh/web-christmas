@@ -11,7 +11,7 @@
   const envelopeBtn = document.getElementById("envelope-btn");
   const tapToOpenEl = document.getElementById("tap-to-open");
   const bloomStage = document.getElementById("bloom-stage");
-  const bloomCanvas = document.getElementById("bloom-canvas");
+  const bloomClustersEl = document.getElementById("bloom-clusters");
   const mixtapeStage = document.getElementById("mixtape-stage");
 
   const eyebrowEl = document.getElementById("mixtape-eyebrow");
@@ -304,274 +304,145 @@
   }
 
   // =====================================================================
-  // 4. PRELOAD & VIDEO-FAITHFUL 3D ENVELOPE + VOLUMETRIC FLOWER BLOOM
-  //    Matches 00:01 -> 00:07.6 frame-by-frame:
-  //    - 0.0s..0.75s: 3D envelope flap opens upward & letter card peeks out
-  //    - 0.75s..3.2s: Tight sculptural bouquet erupts from center & expands
-  //                   in concentric scalloped-petal waves across the screen
-  //    - 3.2s..4.3s: Lush breathing floral canopy
-  //    - 4.3s..5.5s: Silky cross-dissolve directly into "Songs for you"
+  // 4. PRELOAD & 100% GPU VIDEO-EXACT ENVELOPE + VOLUMETRIC FLOWER BLOOM
+  //    - 0.0s..0.72s: Crisp real-watercolor top flap flips open & letter peeks up
+  //    - 0.72s..2.9s: 18 GPU-composited scalloped flower PNGs erupt from center
+  //                   in concentric waves + crisp floral canopy fills viewport
+  //    - 2.9s..4.05s: Silky GPU cross-dissolve directly into "Songs for you"
   // =====================================================================
-  let bloomSprites = [];
-  let bloomSourceImg = null;
-  let bloomAnimId = null;
-
-  // Build scalloped flower-petal clipping path so every bloom sprite has
-  // organic flower-petal edges (never plain round dots or blurry fog!)
-  function traceScallopPath(ctx, cx, cy, baseR, lobes, amp) {
-    const steps = lobes * 12;
-    ctx.beginPath();
-    for (let i = 0; i <= steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      const r = baseR + Math.sin(a * lobes) * amp;
-      const x = cx + Math.cos(a) * r;
-      const y = cy + Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-  }
+  let bloomTimers = [];
 
   function prepareFloralSprites() {
-    const img = new Image();
-    img.src = "assets/floral-burst.jpg";
-    img.onload = () => {
-      bloomSourceImg = img;
-      const iw = img.naturalWidth;
-      const ih = img.naturalHeight;
-
-      // 12 distinct lush flower centers (peonies, roses, lilies, hydrangeas)
-      const samplePoints = [
-        [0.23, 0.30, 0.44], [0.42, 0.35, 0.42], [0.52, 0.18, 0.38],
-        [0.67, 0.30, 0.44], [0.83, 0.28, 0.42], [0.15, 0.68, 0.44],
-        [0.29, 0.72, 0.44], [0.52, 0.56, 0.42], [0.70, 0.68, 0.46],
-        [0.85, 0.72, 0.42], [0.36, 0.55, 0.40], [0.64, 0.46, 0.40]
-      ];
-
-      bloomSprites = samplePoints.map(([rx, ry, sizeRatio], idx) => {
-        const cropDim = Math.min(iw, ih, Math.round(ih * sizeRatio));
-        const spriteSize = cropDim;
-        const c = document.createElement("canvas");
-        c.width = spriteSize;
-        c.height = spriteSize;
-        const sctx = c.getContext("2d");
-        sctx.imageSmoothingEnabled = true;
-        sctx.imageSmoothingQuality = "high";
-
-        const sx = Math.max(0, Math.min(iw - cropDim, Math.round(iw * rx - cropDim / 2)));
-        const sy = Math.max(0, Math.min(ih - cropDim, Math.round(ih * ry - cropDim / 2)));
-
-        // Clip with organic multi-petal scallop mask + subtle petal shadow edge
-        sctx.save();
-        const lobes = 7 + (idx % 4);
-        traceScallopPath(
-          sctx,
-          spriteSize / 2,
-          spriteSize / 2,
-          spriteSize * 0.43,
-          lobes,
-          spriteSize * 0.045
-        );
-        sctx.clip();
-        sctx.filter = "contrast(1.06) saturate(1.07) brightness(1.02)";
-        sctx.drawImage(img, sx, sy, cropDim, cropDim, 0, 0, spriteSize, spriteSize);
-        sctx.filter = "none";
-
-        // Tiny 10% feathered rim so overlapping flowers blend naturally without hard cutout lines
-        sctx.globalCompositeOperation = "destination-in";
-        const grad = sctx.createRadialGradient(
-          spriteSize / 2, spriteSize / 2, spriteSize * 0.37,
-          spriteSize / 2, spriteSize / 2, spriteSize * 0.49
-        );
-        grad.addColorStop(0, "rgba(0,0,0,1)");
-        grad.addColorStop(0.84, "rgba(0,0,0,1)");
-        grad.addColorStop(1, "rgba(0,0,0,0)");
-        sctx.fillStyle = grad;
-        sctx.fillRect(0, 0, spriteSize, spriteSize);
-        sctx.restore();
-        return c;
-      });
-    };
-
-    ["assets/room-bg.jpg", "assets/cassette.jpg", "assets/bouquet.jpg"].forEach((src) => {
-      const pre = new Image();
-      pre.src = src;
+    // Pre-decode all crisp bloom & page assets quietly so animation starts with zero frame hitch
+    const preloadList = [
+      "assets/env-flap.png",
+      "assets/env-pocket.png",
+      "assets/floral-burst.jpg",
+      "assets/bloom-1.png",
+      "assets/bloom-2.png",
+      "assets/bloom-3.png",
+      "assets/bloom-4.png",
+      "assets/bloom-5.png",
+      "assets/bloom-6.png",
+      "assets/room-bg.jpg",
+      "assets/cassette.jpg",
+      "assets/bouquet.jpg"
+    ];
+    preloadList.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+      if (img.decode) img.decode().catch(() => {});
     });
   }
 
-  function easeOutCubic(t) {
-    return 1 - Math.pow(1 - t, 3);
+  function clearBloomTimers() {
+    bloomTimers.forEach((id) => clearTimeout(id));
+    bloomTimers = [];
   }
 
-  function easeOutQuart(t) {
-    return 1 - Math.pow(1 - t, 4);
-  }
+  function buildGpuBloomNodes() {
+    bloomClustersEl.innerHTML = "";
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    const minDim = Math.min(vw, vh);
 
-  function easeOutBackSoft(t) {
-    const c1 = 1.05;
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-  }
+    // 18 carefully choreographed concentric bloom nodes (center -> inner -> mid -> corners)
+    // Pure CSS GPU transforms = locked 60-120fps on every laptop & phone!
+    const layout = [
+      // Wave 1 (0.00s - 0.16s): Tight center sculptural bouquet erupting from the opened envelope
+      { x:  0.00, y:  0.00, s: 0.44, d: 0.00, dur: 1.55, img: 1, r0: -12, r1:  4, r2:  10 },
+      { x: -0.09, y: -0.07, s: 0.36, d: 0.07, dur: 1.55, img: 2, r0:  14, r1: -6, r2: -12 },
+      { x:  0.10, y: -0.06, s: 0.36, d: 0.12, dur: 1.55, img: 3, r0: -10, r1:  8, r2:  14 },
+      { x:  0.01, y:  0.10, s: 0.38, d: 0.16, dur: 1.55, img: 5, r0:  10, r1: -4, r2:  -8 },
+      // Wave 2 (0.24s - 0.56s): Expanding inner floral ring
+      { x: -0.22, y: -0.14, s: 0.42, d: 0.24, dur: 1.65, img: 4, r0: -16, r1:  6, r2:  12 },
+      { x:  0.23, y: -0.14, s: 0.42, d: 0.30, dur: 1.65, img: 6, r0:  16, r1: -6, r2: -12 },
+      { x: -0.24, y:  0.14, s: 0.42, d: 0.36, dur: 1.65, img: 1, r0:  12, r1: -8, r2: -14 },
+      { x:  0.24, y:  0.15, s: 0.42, d: 0.42, dur: 1.65, img: 2, r0: -14, r1:  8, r2:  14 },
+      { x:  0.00, y: -0.26, s: 0.42, d: 0.48, dur: 1.65, img: 3, r0: -10, r1:  5, r2:  10 },
+      { x:  0.00, y:  0.27, s: 0.42, d: 0.54, dur: 1.65, img: 5, r0:  10, r1: -5, r2: -10 },
+      // Wave 3 (0.62s - 1.05s): Outer & corner blooms filling 100% of screen edge-to-edge
+      { x: -0.40, y: -0.34, s: 0.48, d: 0.62, dur: 1.75, img: 6, r0: -18, r1:  4, r2:  10 },
+      { x:  0.40, y: -0.34, s: 0.48, d: 0.68, dur: 1.75, img: 1, r0:  18, r1: -4, r2: -10 },
+      { x: -0.40, y:  0.34, s: 0.48, d: 0.74, dur: 1.75, img: 2, r0:  16, r1: -6, r2: -12 },
+      { x:  0.40, y:  0.34, s: 0.48, d: 0.80, dur: 1.75, img: 4, r0: -16, r1:  6, r2:  12 },
+      { x: -0.44, y:  0.00, s: 0.46, d: 0.86, dur: 1.75, img: 3, r0: -12, r1:  6, r2:  12 },
+      { x:  0.44, y:  0.00, s: 0.46, d: 0.92, dur: 1.75, img: 5, r0:  12, r1: -6, r2: -12 },
+      { x: -0.18, y: -0.40, s: 0.44, d: 0.98, dur: 1.75, img: 1, r0: -10, r1:  4, r2:   8 },
+      { x:  0.18, y:  0.40, s: 0.44, d: 1.04, dur: 1.75, img: 6, r0:  10, r1: -4, r2:  -8 }
+    ];
 
-  function easeInOutSine(t) {
-    return -(Math.cos(Math.PI * t) - 1) / 2;
+    const frag = document.createDocumentFragment();
+    layout.forEach((n) => {
+      const img = document.createElement("img");
+      img.src = `assets/bloom-${n.img}.png`;
+      img.alt = "";
+      img.draggable = false;
+      img.className = "bloom-node";
+
+      const sizePx = Math.round(Math.min(420, Math.max(185, minDim * n.s * 1.15)));
+      img.style.setProperty("--b-size", `${sizePx}px`);
+      img.style.setProperty("--b-tx", `${Math.round(n.x * vw)}px`);
+      img.style.setProperty("--b-ty", `${Math.round(n.y * vh)}px`);
+      img.style.setProperty("--b-delay", `${n.d}s`);
+      img.style.setProperty("--b-dur", `${n.dur}s`);
+      img.style.setProperty("--b-r0", `${n.r0}deg`);
+      img.style.setProperty("--b-r1", `${n.r1}deg`);
+      img.style.setProperty("--b-r2", `${n.r2}deg`);
+      frag.appendChild(img);
+    });
+    bloomClustersEl.appendChild(frag);
   }
 
   function triggerBloomSequence(isReplay = false) {
-    if (bloomAnimId) {
-      cancelAnimationFrame(bloomAnimId);
-      bloomAnimId = null;
-    }
+    clearBloomTimers();
 
     if (!isReplay) {
+      // Phase 1 (0.0s..0.72s): Crisp 3D top flap flips open & cream letter peeks up
       envelopeBtn.classList.add("opening");
       document.body.classList.add("gift-opened");
-    }
 
-    runVolumetricBloom(isReplay);
+      bloomTimers.push(setTimeout(() => {
+        envelopeBtn.classList.add("dissolving");
+      }, 680));
+
+      bloomTimers.push(setTimeout(() => {
+        startGpuBloom(false);
+      }, 720));
+    } else {
+      startGpuBloom(true);
+    }
   }
 
-  function runVolumetricBloom(isReplay) {
+  function startGpuBloom(isReplay) {
     document.body.classList.add("is-blooming");
-    bloomStage.classList.remove("dissolving");
+    bloomStage.classList.remove("blooming", "dissolving");
+    buildGpuBloomNodes();
+    void bloomStage.offsetWidth; // trigger fresh CSS animations
     bloomStage.classList.add("blooming");
 
-    const ctx = bloomCanvas.getContext("2d", { alpha: true });
-    // Cap DPR at 1.25 for locked 60fps smoothness across laptops & phones without sacrificing sharpness
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-    const vw = document.documentElement.clientWidth || window.innerWidth;
-    const vh = document.documentElement.clientHeight || window.innerHeight;
-    bloomCanvas.width = Math.round(vw * dpr);
-    bloomCanvas.height = Math.round(vh * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "medium";
-
-    const cx = vw / 2;
-    const cy = vh / 2;
-    const minDim = Math.min(vw, vh);
-    const spreadX = vw * 0.52;
-    const spreadY = vh * 0.52;
-
-    // 32 lush scalloped flower blooms — light enough for locked 60-120fps on every device!
-    const totalBlooms = 32;
-    const goldenAngle = 2.399963229728653;
-    const blooms = [];
-
-    for (let i = 0; i < totalBlooms; i++) {
-      const frac = i / (totalBlooms - 1);
-      const rFrac = Math.pow(frac, 0.8);
-      const angle = i * goldenAngle + (Math.random() - 0.5) * 0.2;
-      const targetX = cx + Math.cos(angle) * (spreadX * rFrac);
-      const targetY = cy + Math.sin(angle) * (spreadY * rFrac);
-
-      const rawSize = minDim * (0.30 + (1 - frac * 0.15) * 0.14 + Math.random() * 0.05);
-      const baseSize = Math.min(360, Math.max(165, rawSize));
-
-      blooms.push({
-        spriteIdx: i % Math.max(1, bloomSprites.length),
-        startX: cx + Math.cos(angle) * (minDim * 0.04),
-        startY: cy + Math.sin(angle) * (minDim * 0.04),
-        targetX,
-        targetY,
-        size: baseSize,
-        rotStart: (Math.random() - 0.5) * 0.35,
-        rotEnd: (Math.random() - 0.5) * 0.7,
-        delay: Math.pow(frac, 0.9) * 1150,
-        growDur: 680 + Math.random() * 180
-      });
-    }
-
-    // Active bloom draw runs for 2.55s, then pure GPU CSS opacity dissolves the floral wall smoothly over 1.05s
-    const drawDuration = 2550;
-    let mainRevealed = isReplay;
-    let introHidden = isReplay;
-    const startTime = performance.now();
-
-    function renderFrame(now) {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / drawDuration, 1);
-
-      if (!introHidden && elapsed > 380) {
-        introHidden = true;
+    if (!isReplay) {
+      bloomTimers.push(setTimeout(() => {
         introStage.classList.add("fade-out");
-      }
+      }, 360));
 
-      // Mount main mixtape silently underneath once floral canopy covers the screen (~1.65s)
-      if (!mainRevealed && elapsed > 1650) {
-        mainRevealed = true;
+      // Mount mixtape stage silently underneath once the floral canopy is 100% opaque
+      bloomTimers.push(setTimeout(() => {
         mixtapeStage.classList.add("visible");
         mixtapeStage.setAttribute("aria-hidden", "false");
-      }
-
-      ctx.clearRect(0, 0, vw, vh);
-
-      // Smooth full-canopy fill once outer ring reaches edges (~1.05s)
-      if (bloomSourceImg && elapsed > 1050) {
-        const canopyT = Math.min(1, (elapsed - 1050) / 650);
-        const canopyAlpha = easeOutCubic(canopyT);
-        const zoom = 1.0 + progress * 0.04;
-        const imgAspect = bloomSourceImg.naturalWidth / bloomSourceImg.naturalHeight;
-        const viewAspect = vw / vh;
-        let drawW, drawH;
-        if (viewAspect > imgAspect) {
-          drawW = vw * zoom;
-          drawH = drawW / imgAspect;
-        } else {
-          drawH = vh * zoom;
-          drawW = drawH * imgAspect;
-        }
-        ctx.save();
-        ctx.globalAlpha = canopyAlpha;
-        ctx.drawImage(bloomSourceImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
-        ctx.restore();
-      }
-
-      // Draw 32 scalloped flower blooms expanding outward from center
-      if (bloomSprites.length > 0) {
-        for (let i = 0; i < blooms.length; i++) {
-          const b = blooms[i];
-          const local = (elapsed - b.delay) / b.growDur;
-          if (local <= 0) continue;
-
-          const t = Math.min(1, local);
-          const scale = easeOutBackSoft(t) * (1 + progress * 0.04);
-          const posT = easeOutQuart(t);
-          const x = b.startX + (b.targetX - b.startX) * posT;
-          const y = b.startY + (b.targetY - b.startY) * posT;
-          const rot = b.rotStart + (b.rotEnd - b.rotStart) * posT;
-          const drawSize = b.size * scale;
-
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(rot);
-          ctx.globalAlpha = Math.min(1, t * 2.5);
-          ctx.drawImage(
-            bloomSprites[b.spriteIdx],
-            -drawSize / 2,
-            -drawSize / 2,
-            drawSize,
-            drawSize
-          );
-          ctx.restore();
-        }
-      }
-
-      if (progress < 1) {
-        bloomAnimId = requestAnimationFrame(renderFrame);
-      } else {
-        bloomAnimId = null;
-        // Pure GPU-composited silky dissolve to reveal the mixtape underneath!
-        bloomStage.classList.add("dissolving");
-        setTimeout(() => {
-          ctx.clearRect(0, 0, vw, vh);
-          bloomStage.classList.remove("blooming", "dissolving");
-          document.body.classList.remove("is-blooming");
-        }, 1080);
-      }
+      }, 1750));
     }
 
-    bloomAnimId = requestAnimationFrame(renderFrame);
+    // Hold full lush floral canopy briefly, then silky GPU dissolve into "Songs for you"
+    bloomTimers.push(setTimeout(() => {
+      bloomStage.classList.add("dissolving");
+    }, 2850));
+
+    bloomTimers.push(setTimeout(() => {
+      bloomStage.classList.remove("blooming", "dissolving");
+      document.body.classList.remove("is-blooming");
+      bloomClustersEl.innerHTML = "";
+    }, 4050));
   }
 
   envelopeBtn.addEventListener("click", () => {
