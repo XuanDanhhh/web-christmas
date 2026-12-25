@@ -304,13 +304,34 @@
   }
 
   // =====================================================================
-  // 4. PRELOAD & CRISP 60FPS BLOOMING FLOWER BURST (VIDEO-FAITHFUL)
+  // 4. PRELOAD & VIDEO-FAITHFUL 3D ENVELOPE + VOLUMETRIC FLOWER BLOOM
+  //    Matches 00:01 -> 00:07.6 frame-by-frame:
+  //    - 0.0s..0.75s: 3D envelope flap opens upward & letter card peeks out
+  //    - 0.75s..3.2s: Tight sculptural bouquet erupts from center & expands
+  //                   in concentric scalloped-petal waves across the screen
+  //    - 3.2s..4.3s: Lush breathing floral canopy
+  //    - 4.3s..5.5s: Silky cross-dissolve directly into "Songs for you"
   // =====================================================================
   let bloomSprites = [];
   let bloomSourceImg = null;
   let bloomAnimId = null;
 
-  // Slice crisp, high-res flower clusters at native pixel density (no upscaling blur!)
+  // Build scalloped flower-petal clipping path so every bloom sprite has
+  // organic flower-petal edges (never plain round dots or blurry fog!)
+  function traceScallopPath(ctx, cx, cy, baseR, lobes, amp) {
+    const steps = lobes * 12;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const r = baseR + Math.sin(a * lobes) * amp;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
   function prepareFloralSprites() {
     const img = new Image();
     img.src = "assets/floral-burst.jpg";
@@ -319,18 +340,17 @@
       const iw = img.naturalWidth;
       const ih = img.naturalHeight;
 
-      // 10 distinct flower focal centers in floral-burst.jpg, cropped generously
-      // so every petal stays razor-sharp at native 1:1 resolution
+      // 12 distinct lush flower centers (peonies, roses, lilies, hydrangeas)
       const samplePoints = [
-        [0.23, 0.30, 0.52], [0.42, 0.36, 0.48], [0.52, 0.19, 0.44],
-        [0.67, 0.30, 0.50], [0.83, 0.28, 0.48], [0.15, 0.68, 0.48],
-        [0.29, 0.72, 0.50], [0.52, 0.56, 0.48], [0.70, 0.68, 0.52],
-        [0.85, 0.72, 0.48]
+        [0.23, 0.30, 0.44], [0.42, 0.35, 0.42], [0.52, 0.18, 0.38],
+        [0.67, 0.30, 0.44], [0.83, 0.28, 0.42], [0.15, 0.68, 0.44],
+        [0.29, 0.72, 0.44], [0.52, 0.56, 0.42], [0.70, 0.68, 0.46],
+        [0.85, 0.72, 0.42], [0.36, 0.55, 0.40], [0.64, 0.46, 0.40]
       ];
 
-      bloomSprites = samplePoints.map(([rx, ry, sizeRatio]) => {
+      bloomSprites = samplePoints.map(([rx, ry, sizeRatio], idx) => {
         const cropDim = Math.min(iw, ih, Math.round(ih * sizeRatio));
-        const spriteSize = cropDim; // 1:1 native pixel fidelity — zero blur!
+        const spriteSize = cropDim;
         const c = document.createElement("canvas");
         c.width = spriteSize;
         c.height = spriteSize;
@@ -341,20 +361,30 @@
         const sx = Math.max(0, Math.min(iw - cropDim, Math.round(iw * rx - cropDim / 2)));
         const sy = Math.max(0, Math.min(ih - cropDim, Math.round(ih * ry - cropDim / 2)));
 
-        // Slight crisp contrast/vibrance lift baked once into the offscreen sprite
+        // Clip with organic multi-petal scallop mask + subtle petal shadow edge
         sctx.save();
-        sctx.filter = "contrast(1.07) saturate(1.08)";
+        const lobes = 7 + (idx % 4);
+        traceScallopPath(
+          sctx,
+          spriteSize / 2,
+          spriteSize / 2,
+          spriteSize * 0.43,
+          lobes,
+          spriteSize * 0.045
+        );
+        sctx.clip();
+        sctx.filter = "contrast(1.06) saturate(1.07) brightness(1.02)";
         sctx.drawImage(img, sx, sy, cropDim, cropDim, 0, 0, spriteSize, spriteSize);
         sctx.filter = "none";
 
-        // Crisp organic floral edge: 100% sharp petals across 0..78%, tight clean feather at rim
+        // Tiny 10% feathered rim so overlapping flowers blend naturally without hard cutout lines
         sctx.globalCompositeOperation = "destination-in";
         const grad = sctx.createRadialGradient(
-          spriteSize / 2, spriteSize / 2, spriteSize * 0.39,
-          spriteSize / 2, spriteSize / 2, spriteSize * 0.50
+          spriteSize / 2, spriteSize / 2, spriteSize * 0.37,
+          spriteSize / 2, spriteSize / 2, spriteSize * 0.49
         );
         grad.addColorStop(0, "rgba(0,0,0,1)");
-        grad.addColorStop(0.78, "rgba(0,0,0,1)");
+        grad.addColorStop(0.84, "rgba(0,0,0,1)");
         grad.addColorStop(1, "rgba(0,0,0,0)");
         sctx.fillStyle = grad;
         sctx.fillRect(0, 0, spriteSize, spriteSize);
@@ -363,7 +393,6 @@
       });
     };
 
-    // Pre-decode other assets quietly
     ["assets/room-bg.jpg", "assets/cassette.jpg", "assets/bouquet.jpg"].forEach((src) => {
       const pre = new Image();
       pre.src = src;
@@ -374,8 +403,12 @@
     return 1 - Math.pow(1 - t, 3);
   }
 
+  function easeOutQuart(t) {
+    return 1 - Math.pow(1 - t, 4);
+  }
+
   function easeOutBackSoft(t) {
-    const c1 = 1.08;
+    const c1 = 1.05;
     const c3 = c1 + 1;
     return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
   }
@@ -391,10 +424,21 @@
     }
 
     if (!isReplay) {
+      // Phase 1 (0.0s..0.75s): Open 3D envelope flap & slide out letter card
       envelopeBtn.classList.add("opening");
       document.body.classList.add("gift-opened");
+      setTimeout(() => {
+        envelopeBtn.classList.add("dissolving");
+      }, 680);
+      setTimeout(() => {
+        runVolumetricBloom(false);
+      }, 720);
+    } else {
+      runVolumetricBloom(true);
     }
+  }
 
+  function runVolumetricBloom(isReplay) {
     document.body.classList.add("is-blooming");
     bloomStage.classList.add("blooming");
 
@@ -411,39 +455,44 @@
     const cx = vw / 2;
     const cy = vh / 2;
     const minDim = Math.min(vw, vh);
-    const spreadX = vw * 0.49;
-    const spreadY = vh * 0.49;
+    const spreadX = vw * 0.56;
+    const spreadY = vh * 0.56;
 
-    // 52 crisp flower blooms expanding from tight center bouquet to full screen
-    // Size capped near native sprite pixel density so flowers stay razor-sharp!
-    const totalBlooms = 52;
+    // 84 layered flower blooms organized in 6 expanding depth waves
+    // Starts as a tight round bouquet at center (00:02.0) and erupts outward to fill 100% (00:04.3)
+    const totalBlooms = 84;
     const goldenAngle = 2.399963229728653;
     const blooms = [];
 
     for (let i = 0; i < totalBlooms; i++) {
       const frac = i / (totalBlooms - 1);
-      const rFrac = Math.pow(frac, 0.74);
-      const angle = i * goldenAngle + (Math.random() - 0.5) * 0.2;
+      // Slight radial clustering so center bouquet is lush & sculptural first
+      const rFrac = Math.pow(frac, 0.85);
+      const angle = i * goldenAngle + (Math.random() - 0.5) * 0.24;
       const targetX = cx + Math.cos(angle) * (spreadX * rFrac);
       const targetY = cy + Math.sin(angle) * (spreadY * rFrac);
 
-      const rawSize = minDim * (0.27 + (1 - frac * 0.2) * 0.14 + Math.random() * 0.05);
-      const baseSize = Math.min(390, Math.max(150, rawSize));
+      const rawSize = minDim * (0.23 + (1 - frac * 0.16) * 0.14 + Math.random() * 0.06);
+      const baseSize = Math.min(340, Math.max(135, rawSize));
+
       blooms.push({
         spriteIdx: i % Math.max(1, bloomSprites.length),
-        startX: cx + Math.cos(angle) * (spreadX * rFrac * 0.08),
-        startY: cy + Math.sin(angle) * (spreadY * rFrac * 0.08),
+        startX: cx + Math.cos(angle) * (minDim * 0.04),
+        startY: cy + Math.sin(angle) * (minDim * 0.04),
         targetX,
         targetY,
         size: baseSize,
-        rotStart: (Math.random() - 0.5) * 0.35,
-        rotEnd: (Math.random() - 0.5) * 0.7,
-        delay: frac * 820,
-        growDur: 720 + Math.random() * 200
+        rotStart: (Math.random() - 0.5) * 0.4,
+        rotEnd: (Math.random() - 0.5) * 0.85,
+        // Staggered waves from 0ms -> 1950ms (matches 00:02.0 -> 00:04.0 in video!)
+        delay: Math.pow(frac, 0.92) * 1950,
+        growDur: 780 + Math.random() * 260,
+        swellRate: 0.06 + Math.random() * 0.08
       });
     }
 
-    const totalDuration = 3400;
+    // Total bloom duration: ~4.7s (00:02.0 -> 00:06.7 + 1.0s dissolve -> 00:07.7)
+    const totalDuration = 4750;
     let mainRevealed = isReplay;
     let introHidden = isReplay;
     const startTime = performance.now();
@@ -452,12 +501,14 @@
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / totalDuration, 1);
 
-      if (!introHidden && elapsed > 400) {
+      if (!introHidden && elapsed > 360) {
         introHidden = true;
         introStage.classList.add("fade-out");
       }
-      // Reveal mixtape cleanly centered (drawer stays closed until user clicks "There's more here", just like the video!)
-      if (!mainRevealed && elapsed > 1650) {
+
+      // Mount main mixtape silently underneath once floral wall is 100% opaque (~2.6s)
+      // so the cross-dissolve at 3.5s..4.75s reveals it seamlessly like 00:07.333!
+      if (!mainRevealed && elapsed > 2650) {
         mainRevealed = true;
         mixtapeStage.classList.add("visible");
         mixtapeStage.setAttribute("aria-hidden", "false");
@@ -465,21 +516,22 @@
 
       ctx.clearRect(0, 0, vw, vh);
 
-      // Hold the crisp full floral wall briefly, then cross-dissolve smoothly into the mixtape card
-      const fadeOutStart = 0.64;
+      // Hold lush breathing floral canopy until 72% (~3.4s), then silky cross-dissolve to 0
+      const dissolveStart = 0.72;
       const globalAlpha =
-        progress <= fadeOutStart
+        progress <= dissolveStart
           ? 1
-          : 1 - easeInOutSine((progress - fadeOutStart) / (1 - fadeOutStart));
+          : 1 - easeInOutSine((progress - dissolveStart) / (1 - dissolveStart));
 
       ctx.save();
       ctx.globalAlpha = Math.max(0, globalAlpha);
 
-      // Full-resolution crisp floral canopy underneath once center blooms expand
-      if (bloomSourceImg && elapsed > 640) {
-        const canopyT = Math.min(1, (elapsed - 640) / 680);
-        const canopyAlpha = easeOutCubic(canopyT);
-        const zoom = 1.0 + progress * 0.03;
+      // Subtle full-canopy fill ONLY after flowers have already reached the edges (~2.1s)
+      // so cream background stays visible around the growing bouquet in 00:02..00:03.6!
+      if (bloomSourceImg && elapsed > 2050) {
+        const canopyT = Math.min(1, (elapsed - 2050) / 650);
+        const canopyAlpha = easeOutCubic(canopyT) * 0.94;
+        const zoom = 1.0 + Math.max(0, progress - 0.42) * 0.10;
         const imgAspect = bloomSourceImg.naturalWidth / bloomSourceImg.naturalHeight;
         const viewAspect = vw / vh;
         let drawW, drawH;
@@ -496,7 +548,7 @@
         ctx.restore();
       }
 
-      // Draw crisp blooming flower clusters on top
+      // Draw all 84 volumetric scalloped flower blooms
       if (bloomSprites.length > 0) {
         for (let i = 0; i < blooms.length; i++) {
           const b = blooms[i];
@@ -504,17 +556,19 @@
           if (local <= 0) continue;
 
           const t = Math.min(1, local);
-          const scale = easeOutBackSoft(t) * (1 + progress * 0.03);
-          const posT = easeOutCubic(t);
+          // Continuous gentle forward bloom-swell after popping in (makes canopy feel alive!)
+          const postT = Math.max(0, (elapsed - b.delay - b.growDur) / 2200);
+          const scale = easeOutBackSoft(t) * (1 + postT * b.swellRate);
+          const posT = easeOutQuart(t);
           const x = b.startX + (b.targetX - b.startX) * posT;
           const y = b.startY + (b.targetY - b.startY) * posT;
-          const rot = b.rotStart + (b.rotEnd - b.rotStart) * posT;
+          const rot = b.rotStart + (b.rotEnd - b.rotStart) * posT + postT * 0.08;
           const drawSize = b.size * scale;
 
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(rot);
-          ctx.globalAlpha = Math.max(0, globalAlpha * Math.min(1, t * 2.8));
+          ctx.globalAlpha = Math.max(0, globalAlpha * Math.min(1, t * 2.6));
           ctx.drawImage(
             bloomSprites[b.spriteIdx],
             -drawSize / 2,
