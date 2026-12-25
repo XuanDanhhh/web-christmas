@@ -424,56 +424,49 @@
     }
 
     if (!isReplay) {
-      // Phase 1 (0.0s..0.75s): Open 3D envelope flap & slide out letter card
       envelopeBtn.classList.add("opening");
       document.body.classList.add("gift-opened");
-      setTimeout(() => {
-        envelopeBtn.classList.add("dissolving");
-      }, 680);
-      setTimeout(() => {
-        runVolumetricBloom(false);
-      }, 720);
-    } else {
-      runVolumetricBloom(true);
     }
+
+    runVolumetricBloom(isReplay);
   }
 
   function runVolumetricBloom(isReplay) {
     document.body.classList.add("is-blooming");
+    bloomStage.classList.remove("dissolving");
     bloomStage.classList.add("blooming");
 
     const ctx = bloomCanvas.getContext("2d", { alpha: true });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap DPR at 1.25 for locked 60fps smoothness across laptops & phones without sacrificing sharpness
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = document.documentElement.clientHeight || window.innerHeight;
     bloomCanvas.width = Math.round(vw * dpr);
     bloomCanvas.height = Math.round(vh * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingQuality = "medium";
 
     const cx = vw / 2;
     const cy = vh / 2;
     const minDim = Math.min(vw, vh);
-    const spreadX = vw * 0.56;
-    const spreadY = vh * 0.56;
+    const spreadX = vw * 0.52;
+    const spreadY = vh * 0.52;
 
-    // 84 layered flower blooms organized in 6 expanding depth waves
-    // Starts as a tight round bouquet at center (00:02.0) and erupts outward to fill 100% (00:04.3)
-    const totalBlooms = 84;
+    // 32 lush scalloped flower blooms — light enough for locked 60-120fps on every device!
+    const totalBlooms = 32;
     const goldenAngle = 2.399963229728653;
     const blooms = [];
 
     for (let i = 0; i < totalBlooms; i++) {
       const frac = i / (totalBlooms - 1);
-      // Slight radial clustering so center bouquet is lush & sculptural first
-      const rFrac = Math.pow(frac, 0.85);
-      const angle = i * goldenAngle + (Math.random() - 0.5) * 0.24;
+      const rFrac = Math.pow(frac, 0.8);
+      const angle = i * goldenAngle + (Math.random() - 0.5) * 0.2;
       const targetX = cx + Math.cos(angle) * (spreadX * rFrac);
       const targetY = cy + Math.sin(angle) * (spreadY * rFrac);
 
-      const rawSize = minDim * (0.23 + (1 - frac * 0.16) * 0.14 + Math.random() * 0.06);
-      const baseSize = Math.min(340, Math.max(135, rawSize));
+      const rawSize = minDim * (0.30 + (1 - frac * 0.15) * 0.14 + Math.random() * 0.05);
+      const baseSize = Math.min(360, Math.max(165, rawSize));
 
       blooms.push({
         spriteIdx: i % Math.max(1, bloomSprites.length),
@@ -482,33 +475,30 @@
         targetX,
         targetY,
         size: baseSize,
-        rotStart: (Math.random() - 0.5) * 0.4,
-        rotEnd: (Math.random() - 0.5) * 0.85,
-        // Staggered waves from 0ms -> 1950ms (matches 00:02.0 -> 00:04.0 in video!)
-        delay: Math.pow(frac, 0.92) * 1950,
-        growDur: 780 + Math.random() * 260,
-        swellRate: 0.06 + Math.random() * 0.08
+        rotStart: (Math.random() - 0.5) * 0.35,
+        rotEnd: (Math.random() - 0.5) * 0.7,
+        delay: Math.pow(frac, 0.9) * 1150,
+        growDur: 680 + Math.random() * 180
       });
     }
 
-    // Total bloom duration: ~4.7s (00:02.0 -> 00:06.7 + 1.0s dissolve -> 00:07.7)
-    const totalDuration = 4750;
+    // Active bloom draw runs for 2.55s, then pure GPU CSS opacity dissolves the floral wall smoothly over 1.05s
+    const drawDuration = 2550;
     let mainRevealed = isReplay;
     let introHidden = isReplay;
     const startTime = performance.now();
 
     function renderFrame(now) {
       const elapsed = now - startTime;
-      const progress = Math.min(elapsed / totalDuration, 1);
+      const progress = Math.min(elapsed / drawDuration, 1);
 
-      if (!introHidden && elapsed > 360) {
+      if (!introHidden && elapsed > 380) {
         introHidden = true;
         introStage.classList.add("fade-out");
       }
 
-      // Mount main mixtape silently underneath once floral wall is 100% opaque (~2.6s)
-      // so the cross-dissolve at 3.5s..4.75s reveals it seamlessly like 00:07.333!
-      if (!mainRevealed && elapsed > 2650) {
+      // Mount main mixtape silently underneath once floral canopy covers the screen (~1.65s)
+      if (!mainRevealed && elapsed > 1650) {
         mainRevealed = true;
         mixtapeStage.classList.add("visible");
         mixtapeStage.setAttribute("aria-hidden", "false");
@@ -516,22 +506,11 @@
 
       ctx.clearRect(0, 0, vw, vh);
 
-      // Hold lush breathing floral canopy until 72% (~3.4s), then silky cross-dissolve to 0
-      const dissolveStart = 0.72;
-      const globalAlpha =
-        progress <= dissolveStart
-          ? 1
-          : 1 - easeInOutSine((progress - dissolveStart) / (1 - dissolveStart));
-
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, globalAlpha);
-
-      // Subtle full-canopy fill ONLY after flowers have already reached the edges (~2.1s)
-      // so cream background stays visible around the growing bouquet in 00:02..00:03.6!
-      if (bloomSourceImg && elapsed > 2050) {
-        const canopyT = Math.min(1, (elapsed - 2050) / 650);
-        const canopyAlpha = easeOutCubic(canopyT) * 0.94;
-        const zoom = 1.0 + Math.max(0, progress - 0.42) * 0.10;
+      // Smooth full-canopy fill once outer ring reaches edges (~1.05s)
+      if (bloomSourceImg && elapsed > 1050) {
+        const canopyT = Math.min(1, (elapsed - 1050) / 650);
+        const canopyAlpha = easeOutCubic(canopyT);
+        const zoom = 1.0 + progress * 0.04;
         const imgAspect = bloomSourceImg.naturalWidth / bloomSourceImg.naturalHeight;
         const viewAspect = vw / vh;
         let drawW, drawH;
@@ -543,12 +522,12 @@
           drawW = drawH * imgAspect;
         }
         ctx.save();
-        ctx.globalAlpha = Math.max(0, globalAlpha * canopyAlpha);
+        ctx.globalAlpha = canopyAlpha;
         ctx.drawImage(bloomSourceImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
         ctx.restore();
       }
 
-      // Draw all 84 volumetric scalloped flower blooms
+      // Draw 32 scalloped flower blooms expanding outward from center
       if (bloomSprites.length > 0) {
         for (let i = 0; i < blooms.length; i++) {
           const b = blooms[i];
@@ -556,19 +535,17 @@
           if (local <= 0) continue;
 
           const t = Math.min(1, local);
-          // Continuous gentle forward bloom-swell after popping in (makes canopy feel alive!)
-          const postT = Math.max(0, (elapsed - b.delay - b.growDur) / 2200);
-          const scale = easeOutBackSoft(t) * (1 + postT * b.swellRate);
+          const scale = easeOutBackSoft(t) * (1 + progress * 0.04);
           const posT = easeOutQuart(t);
           const x = b.startX + (b.targetX - b.startX) * posT;
           const y = b.startY + (b.targetY - b.startY) * posT;
-          const rot = b.rotStart + (b.rotEnd - b.rotStart) * posT + postT * 0.08;
+          const rot = b.rotStart + (b.rotEnd - b.rotStart) * posT;
           const drawSize = b.size * scale;
 
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(rot);
-          ctx.globalAlpha = Math.max(0, globalAlpha * Math.min(1, t * 2.6));
+          ctx.globalAlpha = Math.min(1, t * 2.5);
           ctx.drawImage(
             bloomSprites[b.spriteIdx],
             -drawSize / 2,
@@ -580,15 +557,17 @@
         }
       }
 
-      ctx.restore();
-
       if (progress < 1) {
         bloomAnimId = requestAnimationFrame(renderFrame);
       } else {
-        ctx.clearRect(0, 0, vw, vh);
-        bloomStage.classList.remove("blooming");
-        document.body.classList.remove("is-blooming");
         bloomAnimId = null;
+        // Pure GPU-composited silky dissolve to reveal the mixtape underneath!
+        bloomStage.classList.add("dissolving");
+        setTimeout(() => {
+          ctx.clearRect(0, 0, vw, vh);
+          bloomStage.classList.remove("blooming", "dissolving");
+          document.body.classList.remove("is-blooming");
+        }, 1080);
       }
     }
 

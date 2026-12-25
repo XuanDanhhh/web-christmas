@@ -97,189 +97,34 @@ body.is-blooming {
   transform: scale(0.985);
 }
 
-/* 3D Opening Vintage Parchment Envelope (exact match to video 00:00-00:02) */
-.envelope-3d-wrap {
-  width: min(240px, 64vw, 38dvh);
-  aspect-ratio: 1.42 / 1;
-  perspective: 900px;
-  will-change: transform;
-  animation: gentleFloat 4.2s ease-in-out infinite;
-}
-
-.envelope-trigger.opening .envelope-3d-wrap {
-  animation: none;
-}
-
-.env-shell {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  filter: drop-shadow(0 16px 26px rgba(96, 74, 52, 0.16));
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-}
-
-.envelope-trigger.opening .env-shell {
-  transform: translate3d(0, 8px, 0) scale(1.03);
-}
-
-.envelope-trigger.dissolving .env-shell {
-  opacity: 0;
-  transform: scale(0.92);
-}
-
-.env-back {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, #dfd2bc 0%, #e7dcc7 100%);
-  border-radius: 3px;
-  border: 1px solid rgba(130, 108, 82, 0.18);
-}
-
-/* Peeking vintage handwritten card inside the envelope */
-.env-letter-peek {
-  position: absolute;
-  left: 9%;
-  right: 9%;
-  top: 10%;
-  bottom: 10%;
-  background: linear-gradient(180deg, #fbf7ec 0%, #f5eedc 100%);
-  border: 1px solid rgba(150, 128, 98, 0.22);
-  border-radius: 2px;
-  box-shadow: 0 4px 12px rgba(90, 70, 48, 0.1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 12px 14px;
-  z-index: 2;
-  transform: translate3d(0, 6px, 0);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
-}
-
-.envelope-trigger.opening .env-letter-peek {
-  transform: translate3d(0, -34%, 0);
-}
-
-.env-letter-lines {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-bottom: 6px;
-}
-
-.env-letter-lines span {
-  display: block;
-  height: 1.5px;
-  background: rgba(145, 126, 102, 0.28);
-  border-radius: 2px;
-}
-
-.env-letter-lines span:nth-child(1) { width: 65%; }
-.env-letter-lines span:nth-child(2) { width: 88%; }
-.env-letter-lines span:nth-child(3) { width: 52%; }
-
-.env-letter-sprig {
-  width: 44px;
-  height: 44px;
-  opacity: 0.9;
-}
-
-/* Front triangular envelope folds */
-.env-front-left,
-.env-front-right,
-.env-front-bottom {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: 3px;
-}
-
-.env-front-left {
-  z-index: 3;
-  background: linear-gradient(125deg, #efe5d1 0%, #e6d9c1 100%);
-  clip-path: polygon(0 0, 52% 54%, 0 100%);
-}
-
-.env-front-right {
-  z-index: 3;
-  background: linear-gradient(235deg, #eee4cf 0%, #e4d7be 100%);
-  clip-path: polygon(100% 0, 48% 54%, 100% 100%);
-}
-
-.env-front-bottom {
-  z-index: 4;
-  background: linear-gradient(0deg, #e7dac2 0%, #f1e7d5 100%);
-  clip-path: polygon(0 100%, 50% 47%, 100% 100%);
-  filter: drop-shadow(0 -1px 2px rgba(100, 78, 54, 0.08));
-}
-
-/* 3D Top Flap Hinge */
-.env-flap-hinge {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 62%;
-  z-index: 5;
-  transform-origin: top center;
-  transform-style: preserve-3d;
-  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s linear 0.25s;
-}
-
-.envelope-trigger.opening .env-flap-hinge {
-  transform: rotateX(176deg);
-  z-index: 1;
-}
-
-.env-flap {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-}
-
-.env-flap-face {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-
-.env-flap-face--front {
-  background: linear-gradient(180deg, #f4ecdc 0%, #eadec8 100%);
+.envelope-art-wrap {
+  width: min(295px, 68vw, 48dvh);
+  aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  will-change: transform, opacity;
+  animation: gentleFloat 4.2s ease-in-out infinite;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
 }
 
-.env-flap-face--back {
-  background: linear-gradient(180deg, #e2d5be 0%, #ebe1ce 100%);
-  transform: rotateX(180deg);
+.envelope-trigger.opening .envelope-art-wrap {
+  animation: none;
+  transform: scale3d(1.08, 1.08, 1);
+  opacity: 0;
 }
 
-.env-flap-flowers {
-  width: 82%;
-  height: 82%;
-  margin-top: -10px;
-}
-
-.env-wax-seal {
-  position: absolute;
-  bottom: 10%;
-  left: 50%;
-  width: 22px;
-  height: 22px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 32%, #cfb9e0 0%, #ab8ec2 65%, #9071a8 100%);
-  box-shadow: 0 2px 6px rgba(72, 48, 86, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+.envelope-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  user-select: none;
 }
 
 .tap-to-open {
   font-family: var(--font-script);
-  font-size: 1.55rem;
+  font-size: 1.6rem;
   font-weight: 500;
   color: var(--accent-rose);
   letter-spacing: 0.02em;
@@ -319,11 +164,16 @@ body.is-blooming {
   overflow: hidden;
   contain: strict;
   will-change: opacity;
+  transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bloom-stage.blooming {
   visibility: visible;
   opacity: 1;
+}
+
+.bloom-stage.dissolving {
+  opacity: 0;
 }
 
 .bloom-canvas {
