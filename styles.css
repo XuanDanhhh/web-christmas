@@ -137,54 +137,35 @@ body.is-blooming {
   z-index: 1;
 }
 
-/* Peeking vintage cream card sliding up from inside the envelope */
+/* Peeking vintage handwritten botanical card sliding up from inside the envelope */
 .env-letter-peek {
   position: absolute;
-  left: 9%;
-  right: 9%;
-  top: 10%;
-  bottom: 10%;
-  background: linear-gradient(180deg, #fdfaf0 0%, #f5eedb 100%);
-  border: 1px solid rgba(150, 128, 98, 0.24);
+  left: 7%;
+  right: 7%;
+  top: 6%;
+  bottom: 8%;
   border-radius: 2px;
-  box-shadow: 0 4px 12px rgba(90, 70, 48, 0.12);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 12px 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(90, 70, 48, 0.16);
+  border: 1px solid rgba(150, 128, 98, 0.25);
   z-index: 2;
   will-change: transform;
-  transform: translate3d(0, 4px, 0);
-  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+  transform: translate3d(0, 6px, 0);
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
 }
 
 .envelope-trigger.opening .env-letter-peek {
-  transform: translate3d(0, -34%, 0);
+  transform: translate3d(0, -36%, 0);
 }
 
-.env-letter-lines {
+.env-letter-img {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-bottom: 6px;
-}
-
-.env-letter-lines span {
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
   display: block;
-  height: 1.5px;
-  background: rgba(145, 126, 102, 0.28);
-  border-radius: 2px;
-}
-
-.env-letter-lines span:nth-child(1) { width: 62%; }
-.env-letter-lines span:nth-child(2) { width: 86%; }
-.env-letter-lines span:nth-child(3) { width: 48%; }
-
-.env-letter-sprig {
-  width: 44px;
-  height: 44px;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Crisp front pocket PNG */
@@ -236,10 +217,22 @@ body.is-blooming {
 .env-flap-back {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #e1d4bc 0%, #ede3cf 100%);
+  background: linear-gradient(180deg, #e5d9c3 0%, #efe6d4 100%);
   clip-path: polygon(0 0, 100% 0, 50% 65%);
   transform: rotateX(180deg);
   backface-visibility: hidden;
+}
+
+.env-flap-back-seal {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 24px;
+  height: 24px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #d2bee2 0%, #ad91c4 70%, #9274aa 100%);
+  opacity: 0.92;
 }
 
 .tap-to-open {
@@ -298,36 +291,22 @@ body.is-blooming {
   transform: scale3d(1.06, 1.06, 1);
 }
 
-.bloom-canopy {
+/* Soft blush-petal veil that fades in ONLY after flowers cover 100% of screen */
+.bloom-backdrop-glow {
   position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
-  object-fit: cover;
+  inset: 0;
+  background: radial-gradient(circle at center, #f6d5d9 0%, #f1c6ce 55%, #ebbcc4 100%);
   opacity: 0;
-  transform: scale3d(0.68, 0.68, 1);
-  will-change: transform, opacity;
-  pointer-events: none;
-  user-select: none;
+  will-change: opacity;
 }
 
-.bloom-stage.blooming .bloom-canopy {
-  animation: canopyBloomIn 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.95s forwards;
+.bloom-stage.blooming .bloom-backdrop-glow {
+  animation: bloomBackdropFill 1.1s ease 1.55s forwards;
 }
 
-@keyframes canopyBloomIn {
-  0% {
-    opacity: 0;
-    transform: scale3d(0.68, 0.68, 1);
-  }
-  45% {
-    opacity: 0.96;
-    transform: scale3d(1.0, 1.0, 1);
-  }
-  100% {
-    opacity: 1;
-    transform: scale3d(1.06, 1.06, 1);
-  }
+@keyframes bloomBackdropFill {
+  from { opacity: 0; }
+  to { opacity: 0.96; }
 }
 
 .bloom-clusters {
@@ -340,37 +319,37 @@ body.is-blooming {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: var(--b-size, 300px);
-  height: var(--b-size, 300px);
-  margin-left: calc(var(--b-size, 300px) / -2);
-  margin-top: calc(var(--b-size, 300px) / -2);
+  width: var(--b-size, 260px);
+  height: var(--b-size, 260px);
+  margin-left: calc(var(--b-size, 260px) / -2);
+  margin-top: calc(var(--b-size, 260px) / -2);
   object-fit: contain;
   opacity: 0;
   will-change: transform, opacity;
   pointer-events: none;
   user-select: none;
-  transform: translate3d(0, 0, 0) scale3d(0.08, 0.08, 1) rotate(var(--b-r0, 0deg));
+  transform: translate3d(var(--b-sx, 0px), var(--b-sy, 0px), 0) scale3d(0.06, 0.06, 1) rotate(var(--b-r0, 0deg));
 }
 
 .bloom-stage.blooming .bloom-node {
-  animation: flowerErupt var(--b-dur, 1.4s) cubic-bezier(0.16, 1, 0.3, 1) var(--b-delay, 0s) forwards;
+  animation: flowerErupt var(--b-dur, 1.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--b-delay, 0s) forwards;
 }
 
 @keyframes flowerErupt {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale3d(0.08, 0.08, 1) rotate(var(--b-r0, 0deg));
+    transform: translate3d(var(--b-sx, 0px), var(--b-sy, 0px), 0) scale3d(0.06, 0.06, 1) rotate(var(--b-r0, 0deg));
   }
-  20% {
+  16% {
     opacity: 1;
   }
-  70% {
+  68% {
     opacity: 1;
     transform: translate3d(var(--b-tx, 0px), var(--b-ty, 0px), 0) scale3d(1.04, 1.04, 1) rotate(var(--b-r1, 8deg));
   }
   100% {
     opacity: 1;
-    transform: translate3d(var(--b-tx, 0px), var(--b-ty, 0px), 0) scale3d(1.12, 1.12, 1) rotate(var(--b-r2, 14deg));
+    transform: translate3d(var(--b-tx, 0px), var(--b-ty, 0px), 0) scale3d(1.16, 1.16, 1) rotate(var(--b-r2, 16deg));
   }
 }
 

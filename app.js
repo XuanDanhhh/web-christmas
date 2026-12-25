@@ -304,26 +304,30 @@
   }
 
   // =====================================================================
-  // 4. PRELOAD & 100% GPU VIDEO-EXACT ENVELOPE + VOLUMETRIC FLOWER BLOOM
-  //    - 0.0s..0.72s: Crisp real-watercolor top flap flips open & letter peeks up
-  //    - 0.72s..2.9s: 18 GPU-composited scalloped flower PNGs erupt from center
-  //                   in concentric waves + crisp floral canopy fills viewport
-  //    - 2.9s..4.05s: Silky GPU cross-dissolve directly into "Songs for you"
+  // 4. PRELOAD & 100% GPU VIDEO-IDENTICAL ENVELOPE + PETAL-EXACT BLOOM
+  //    - 0.0s..0.82s: Crisp real-art 3D top flap flips open & detailed
+  //                   handwritten botanical letter card slides up
+  //    - 0.82s..3.3s: 48 individual petal-cutout watercolor flower heads
+  //                   (peonies, roses, lilies, hydrangeas, ranunculus)
+  //                   erupt from center bouquet to fill 100% of screen
+  //    - 3.3s..4.45s: Silky GPU cross-dissolve directly into "Songs for you"
   // =====================================================================
   let bloomTimers = [];
 
   function prepareFloralSprites() {
-    // Pre-decode all crisp bloom & page assets quietly so animation starts with zero frame hitch
     const preloadList = [
       "assets/env-flap.png",
       "assets/env-pocket.png",
-      "assets/floral-burst.jpg",
-      "assets/bloom-1.png",
-      "assets/bloom-2.png",
-      "assets/bloom-3.png",
-      "assets/bloom-4.png",
-      "assets/bloom-5.png",
-      "assets/bloom-6.png",
+      "assets/letter-card.jpg",
+      "assets/flower-1.png",
+      "assets/flower-2.png",
+      "assets/flower-3.png",
+      "assets/flower-4.png",
+      "assets/flower-5.png",
+      "assets/flower-6.png",
+      "assets/flower-7.png",
+      "assets/flower-8.png",
+      "assets/flower-9.png",
       "assets/room-bg.jpg",
       "assets/cassette.jpg",
       "assets/bouquet.jpg"
@@ -346,51 +350,63 @@
     const vh = document.documentElement.clientHeight || window.innerHeight;
     const minDim = Math.min(vw, vh);
 
-    // 18 carefully choreographed concentric bloom nodes (center -> inner -> mid -> corners)
-    // Pure CSS GPU transforms = locked 60-120fps on every laptop & phone!
-    const layout = [
-      // Wave 1 (0.00s - 0.16s): Tight center sculptural bouquet erupting from the opened envelope
-      { x:  0.00, y:  0.00, s: 0.44, d: 0.00, dur: 1.55, img: 1, r0: -12, r1:  4, r2:  10 },
-      { x: -0.09, y: -0.07, s: 0.36, d: 0.07, dur: 1.55, img: 2, r0:  14, r1: -6, r2: -12 },
-      { x:  0.10, y: -0.06, s: 0.36, d: 0.12, dur: 1.55, img: 3, r0: -10, r1:  8, r2:  14 },
-      { x:  0.01, y:  0.10, s: 0.38, d: 0.16, dur: 1.55, img: 5, r0:  10, r1: -4, r2:  -8 },
-      // Wave 2 (0.24s - 0.56s): Expanding inner floral ring
-      { x: -0.22, y: -0.14, s: 0.42, d: 0.24, dur: 1.65, img: 4, r0: -16, r1:  6, r2:  12 },
-      { x:  0.23, y: -0.14, s: 0.42, d: 0.30, dur: 1.65, img: 6, r0:  16, r1: -6, r2: -12 },
-      { x: -0.24, y:  0.14, s: 0.42, d: 0.36, dur: 1.65, img: 1, r0:  12, r1: -8, r2: -14 },
-      { x:  0.24, y:  0.15, s: 0.42, d: 0.42, dur: 1.65, img: 2, r0: -14, r1:  8, r2:  14 },
-      { x:  0.00, y: -0.26, s: 0.42, d: 0.48, dur: 1.65, img: 3, r0: -10, r1:  5, r2:  10 },
-      { x:  0.00, y:  0.27, s: 0.42, d: 0.54, dur: 1.65, img: 5, r0:  10, r1: -5, r2: -10 },
-      // Wave 3 (0.62s - 1.05s): Outer & corner blooms filling 100% of screen edge-to-edge
-      { x: -0.40, y: -0.34, s: 0.48, d: 0.62, dur: 1.75, img: 6, r0: -18, r1:  4, r2:  10 },
-      { x:  0.40, y: -0.34, s: 0.48, d: 0.68, dur: 1.75, img: 1, r0:  18, r1: -4, r2: -10 },
-      { x: -0.40, y:  0.34, s: 0.48, d: 0.74, dur: 1.75, img: 2, r0:  16, r1: -6, r2: -12 },
-      { x:  0.40, y:  0.34, s: 0.48, d: 0.80, dur: 1.75, img: 4, r0: -16, r1:  6, r2:  12 },
-      { x: -0.44, y:  0.00, s: 0.46, d: 0.86, dur: 1.75, img: 3, r0: -12, r1:  6, r2:  12 },
-      { x:  0.44, y:  0.00, s: 0.46, d: 0.92, dur: 1.75, img: 5, r0:  12, r1: -6, r2: -12 },
-      { x: -0.18, y: -0.40, s: 0.44, d: 0.98, dur: 1.75, img: 1, r0: -10, r1:  4, r2:   8 },
-      { x:  0.18, y:  0.40, s: 0.44, d: 1.04, dur: 1.75, img: 6, r0:  10, r1: -4, r2:  -8 }
-    ];
+    // 48 petal-exact individual flower heads arranged in a golden-angle spiral
+    // from tight sculptural bouquet at center (00:02.0) -> full lush floral wall (00:04.3)
+    const totalFlowers = 48;
+    const goldenAngle = 2.399963229728653;
+    const spreadX = vw * 0.54;
+    const spreadY = vh * 0.54;
 
     const frag = document.createDocumentFragment();
-    layout.forEach((n) => {
+
+    for (let i = 0; i < totalFlowers; i++) {
+      const frac = i / (totalFlowers - 1);
+      // Last 8 flowers are foreground hero blooms swelling gently near center-mid
+      const isHero = i >= totalFlowers - 8;
+      const rFrac = isHero
+        ? 0.08 + ((i - (totalFlowers - 8)) / 8) * 0.34
+        : Math.pow(frac, 0.78);
+
+      const angle = i * goldenAngle + (i % 3 - 1) * 0.14;
+      const tx = Math.round(Math.cos(angle) * spreadX * rFrac);
+      const ty = Math.round(Math.sin(angle) * spreadY * rFrac);
+      const sx = Math.round(Math.cos(angle) * minDim * 0.03);
+      const sy = Math.round(Math.sin(angle) * minDim * 0.03);
+
+      const flowerIdx = (i % 9) + 1;
+      const sizeScale = isHero
+        ? 0.36 + (i % 3) * 0.04
+        : 0.28 + (1 - frac * 0.12) * 0.14 + (i % 3) * 0.03;
+      const sizePx = Math.round(Math.min(350, Math.max(155, minDim * sizeScale)));
+
+      const delay = isHero
+        ? 1.15 + (i - (totalFlowers - 8)) * 0.09
+        : Math.pow(frac, 0.92) * 1.48;
+      const dur = isHero ? 1.85 : 1.55 + (i % 4) * 0.1;
+
+      const r0 = ((i * 37) % 40) - 20;
+      const r1 = r0 + (i % 2 === 0 ? 12 : -12);
+      const r2 = r1 + (i % 2 === 0 ? 10 : -10);
+
       const img = document.createElement("img");
-      img.src = `assets/bloom-${n.img}.png`;
+      img.src = `assets/flower-${flowerIdx}.png`;
       img.alt = "";
       img.draggable = false;
       img.className = "bloom-node";
 
-      const sizePx = Math.round(Math.min(420, Math.max(185, minDim * n.s * 1.15)));
       img.style.setProperty("--b-size", `${sizePx}px`);
-      img.style.setProperty("--b-tx", `${Math.round(n.x * vw)}px`);
-      img.style.setProperty("--b-ty", `${Math.round(n.y * vh)}px`);
-      img.style.setProperty("--b-delay", `${n.d}s`);
-      img.style.setProperty("--b-dur", `${n.dur}s`);
-      img.style.setProperty("--b-r0", `${n.r0}deg`);
-      img.style.setProperty("--b-r1", `${n.r1}deg`);
-      img.style.setProperty("--b-r2", `${n.r2}deg`);
+      img.style.setProperty("--b-sx", `${sx}px`);
+      img.style.setProperty("--b-sy", `${sy}px`);
+      img.style.setProperty("--b-tx", `${tx}px`);
+      img.style.setProperty("--b-ty", `${ty}px`);
+      img.style.setProperty("--b-delay", `${delay.toFixed(2)}s`);
+      img.style.setProperty("--b-dur", `${dur.toFixed(2)}s`);
+      img.style.setProperty("--b-r0", `${r0}deg`);
+      img.style.setProperty("--b-r1", `${r1}deg`);
+      img.style.setProperty("--b-r2", `${r2}deg`);
       frag.appendChild(img);
-    });
+    }
+
     bloomClustersEl.appendChild(frag);
   }
 
@@ -398,17 +414,17 @@
     clearBloomTimers();
 
     if (!isReplay) {
-      // Phase 1 (0.0s..0.72s): Crisp 3D top flap flips open & cream letter peeks up
+      // Phase 1 (0.0s..0.82s): Crisp 3D top flap flips open & detailed vintage letter peeks up
       envelopeBtn.classList.add("opening");
       document.body.classList.add("gift-opened");
 
       bloomTimers.push(setTimeout(() => {
         envelopeBtn.classList.add("dissolving");
-      }, 680));
+      }, 760));
 
       bloomTimers.push(setTimeout(() => {
         startGpuBloom(false);
-      }, 720));
+      }, 800));
     } else {
       startGpuBloom(true);
     }
@@ -418,31 +434,31 @@
     document.body.classList.add("is-blooming");
     bloomStage.classList.remove("blooming", "dissolving");
     buildGpuBloomNodes();
-    void bloomStage.offsetWidth; // trigger fresh CSS animations
+    void bloomStage.offsetWidth;
     bloomStage.classList.add("blooming");
 
     if (!isReplay) {
       bloomTimers.push(setTimeout(() => {
         introStage.classList.add("fade-out");
-      }, 360));
+      }, 420));
 
-      // Mount mixtape stage silently underneath once the floral canopy is 100% opaque
+      // Mount mixtape stage silently underneath once the 48 flowers fill the viewport
       bloomTimers.push(setTimeout(() => {
         mixtapeStage.classList.add("visible");
         mixtapeStage.setAttribute("aria-hidden", "false");
-      }, 1750));
+      }, 2150));
     }
 
-    // Hold full lush floral canopy briefly, then silky GPU dissolve into "Songs for you"
+    // Hold full lush breathing floral wall, then silky GPU dissolve into "Songs for you"
     bloomTimers.push(setTimeout(() => {
       bloomStage.classList.add("dissolving");
-    }, 2850));
+    }, 3250));
 
     bloomTimers.push(setTimeout(() => {
       bloomStage.classList.remove("blooming", "dissolving");
       document.body.classList.remove("is-blooming");
       bloomClustersEl.innerHTML = "";
-    }, 4050));
+    }, 4450));
   }
 
   envelopeBtn.addEventListener("click", () => {
